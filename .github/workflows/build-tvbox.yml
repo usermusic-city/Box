@@ -1,0 +1,42 @@
+name: Build TVBox TV (arm64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ cf-build ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept licenses and install platform 34
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
+
+      - name: Build arm64 generic normal debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleArm64GenericNormalDebug --no-daemon --stacktrace
+
+      - name: List APK output
+        run: find app/build/outputs -name "*.apk" -type f -print
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvbox-arm64-generic-normal-debug
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
