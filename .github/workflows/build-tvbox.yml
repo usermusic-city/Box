@@ -18,13 +18,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses and install platform 34
+      # GitHub-hosted ubuntu-latest runner already has a full Android SDK
+      # preinstalled at $ANDROID_HOME (platforms + build-tools). We just make
+      # sure the license files are accepted so AGP can auto-install any
+      # missing build-tools version if needed.
+      - name: Accept Android SDK licenses
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
+          if [ -d "$ANDROID_HOME/licenses" ]; then
+            for lic in android-sdk-license android-sdk-preview-license; do
+              if [ ! -f "$ANDROID_HOME/licenses/$lic" ]; then
+                printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n' > "$ANDROID_HOME/licenses/$lic" || true
+              fi
+            done
+          fi
 
       - name: Build arm64 generic normal debug APK
         run: |
